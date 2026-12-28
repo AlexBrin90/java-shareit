@@ -36,7 +36,7 @@ public class BookingServiceImpl implements BookingService {
             throw new BadRequestException("Конец бронирования должен быть позже начала");
         }
         User booker = users.getEntityById(userId);
-        Item item = items.findById(dto.itemId())
+        Item item = items.findByIdWithLock(dto.itemId())
                 .orElseThrow(() -> new NotFoundException("Вещь не найдена"));
         if (!item.isAvailable()) {
             throw new BadRequestException("Вещь недоступна");
@@ -79,7 +79,7 @@ public class BookingServiceImpl implements BookingService {
     @Override
     public List<BookingDto> getBookings(Long userId, BookingState state, boolean owner) {
         users.getEntityById(userId);
-        return bookings.findBookings(userId, owner, state.name(), LocalDateTime.now()).stream()
+        return bookings.findBookings(userId, owner, state, LocalDateTime.now()).stream()
                 .map(BookingMapper::toDto)
                 .toList();
     }
