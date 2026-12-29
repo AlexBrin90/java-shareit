@@ -3,6 +3,7 @@ package ru.practicum.shareit.user.service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import ru.practicum.shareit.exception.BadRequestException;
 import ru.practicum.shareit.exception.ConflictException;
 import ru.practicum.shareit.exception.NotFoundException;
@@ -17,6 +18,7 @@ import java.util.List;
 
 @Slf4j
 @Service
+@Transactional(readOnly = true)
 @RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
     private final UserRepository userRepository;
@@ -31,19 +33,19 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional
     public UserDto create(NewUserDto dto) {
-        if (userRepository.findByEmail(dto.getEmail()).isPresent()) {
+        if (userRepository.findByEmailIgnoreCase(dto.getEmail()).isPresent()) {
             throw new ConflictException("Email " + dto.getEmail() + " уже используется");
         }
         User user = UserMapper.toModel(dto);
-        user.setName(dto.getName());
-        user.setEmail(dto.getEmail());
         User savedUser = userRepository.save(user);
         log.debug("Пользователь с id {} создан", savedUser.getId());
         return UserMapper.toDto(savedUser);
     }
 
     @Override
+    @Transactional
     public UserDto update(Long userId, UpdateUserDto dto) {
         User user = getEntityById(userId);
 
@@ -60,7 +62,7 @@ public class UserServiceImpl implements UserService {
             }
 
             String email = dto.getEmail();
-            userRepository.findByEmail(email)
+            userRepository.findByEmailIgnoreCase(email)
                 .filter(foundUser -> !foundUser.getId().equals(userId))
                 .ifPresent(foundUser -> {
                     throw new ConflictException("Пользователь с email " + email + " уже зарегистрирован");
@@ -82,6 +84,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional
     public void delete(Long userId) {
         getEntityById(userId);
         userRepository.deleteById(userId);
